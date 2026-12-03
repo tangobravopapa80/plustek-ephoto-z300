@@ -534,3 +534,9 @@ msgstr "Dokument / Text"
 
 msgid "No processing"
 msgstr "Ohne Bearbeitung"
+
+msgid "Straighten automatically"
+msgstr "Automatisch begradigen"
+
+msgid "detect the tilt of the photo and rotate it straight"
+msgstr "Schräglage des Fotos erkennen und gerade drehen"

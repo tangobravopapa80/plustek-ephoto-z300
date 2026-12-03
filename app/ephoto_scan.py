@@ -30,6 +30,20 @@ gi.require_version("Adw", "1")
 gi.require_version("Graphene", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk  # noqa: E402
 
+# Compatibility with libadwaita < 1.6 (e.g. Ubuntu 24.04 ships 1.5), which lacks
+# Adw.Spinner and Adw.ButtonRow: fall back to Gtk.Spinner and an activatable ActionRow.
+if not hasattr(Adw, "Spinner"):
+    def _compat_spinner(**kw):
+        s = Gtk.Spinner(**kw)
+        s.set_spinning(True)
+        return s
+    Adw.Spinner = _compat_spinner
+if not hasattr(Adw, "ButtonRow"):
+    class _CompatButtonRow(Adw.ActionRow):
+        def __init__(self, **kw):
+            super().__init__(activatable=True, **kw)
+    Adw.ButtonRow = _CompatButtonRow
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import filters as F  # noqa: E402
 import export as X  # noqa: E402
@@ -266,6 +280,8 @@ class Window(Adw.ApplicationWindow):
             rot.add_suffix(b)
         rot.add_suffix(self._reset_button("rotate"))
         g.add(rot)
+        self._switch(g, _("Straighten automatically"), "auto_straighten",
+                     _("detect the tilt of the photo and rotate it straight"))
         self._slider(g, _("Straighten"), "straighten", -10, 10, 0.1, 1, _("degrees"))
         self.crop_row = Adw.ActionRow(title=_("Crop"), subtitle=_("whole image"))
         cb = Gtk.Button(label=_("Set frame …"), valign=Gtk.Align.CENTER, action_name="win.crop",
@@ -531,14 +547,15 @@ class Window(Adw.ApplicationWindow):
     def _view_params(self):
         p = self.params
         if self.before_btn.get_active():
-            p = F.Params(rotate=p.rotate, straighten=p.straighten, auto_crop=p.auto_crop,
+            p = F.Params(rotate=p.rotate, straighten=p.straighten, auto_straighten=p.auto_straighten,
+                         auto_crop=p.auto_crop,
                          crop_margin=p.crop_margin, crop=p.crop, scanner_curve=p.scanner_curve, sharpen=0.0)
         # beim Zuschneiden das ganze Bild zeigen, der Rahmen liegt darüber
         return p.uncropped() if self.cropping else p
 
     def _geometry_full(self, p, stats):
         """Geometrisch bearbeitetes Vollbild, zwischengespeichert (Drehen kostet bei 600 dpi spürbar)."""
-        key = (p.rotate, p.straighten, p.auto_crop, p.crop_margin, p.crop)
+        key = (p.rotate, p.straighten, p.auto_straighten, p.auto_crop, p.crop_margin, p.crop)
         cache = self._geom_cache
         if not cache or cache[0] != key:
             cache = (key, F.geometry(self.full, p, stats, 1.0))

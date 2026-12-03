@@ -39,6 +39,7 @@ class Params:
     # Geometrie
     rotate: int = 0                 # 0, 90, 180, 270 (im Uhrzeigersinn)
     straighten: float = 0.0         # Grad
+    auto_straighten: bool = True    # Schräglage automatisch erkennen und ausgleichen (find_skew)
     auto_crop: bool = True          # auf das Foto zuschneiden (dunkler Hintergrund)
     trim_border: bool = True        # dabei auch einen Papierrand des Abzugs entfernen
     crop_margin: int = 8            # Pixel nach innen (nur beim automatischen Zuschnitt)
@@ -85,7 +86,7 @@ PRESETS = {
                                 dust=0.4, denoise=0.1, sharpen=0.35),
     # bei Dokumenten gehört der weisse Rand zur Seite
     N_("Document / text"): Params(auto_levels=1.0, contrast=0.3, sharpen=0.8, trim_border=False),
-    N_("No processing"): Params(scanner_curve=False, sharpen=0.0, auto_crop=False),
+    N_("No processing"): Params(scanner_curve=False, sharpen=0.0, auto_crop=False, auto_straighten=False),
 }
 
 
@@ -255,12 +256,158 @@ def find_photo(img, trim_border=False):
     return (fx0, fy0, fx1, fy1)
 
 
+SKEW_MAX_DEG = 10.0      # larger tilts are not corrected automatically (likely a misdetection)
+SKEW_MIN_DEG = 0.1       # below this the photo counts as straight
+SKEW_MIN_AREA = 0.05     # the photo must cover at least this fraction of the scan
+
+
+SKEW_WORK_MAX = 2000     # longest side of the working copy for the tilt measurement
+SKEW_EDGE_SPAN = 0.75    # use the middle 75 % of each edge (corners are often rounded or dark)
+SKEW_MIN_INLIERS = 0.7   # an edge is usable if this fraction of its points lies on the line …
+SKEW_MAX_RMS = 1.5       # … within this rms deviation (pixels of the working copy)
+SKEW_AGREE_DEG = 0.5     # edges further than this from the median of all edges are ignored
+SKEW_BG_MIN = 4.0        # photo = at least this many counts above the scanner background …
+SKEW_BG_SIGMAS = 6.0     # … or this many times the background noise, whichever is larger
+
+
+def _photo_mask(Y):
+    """Photo area (bool) on the dark background: brighter than the border, holes filled."""
+    h, w = Y.shape
+    b = max(2, min(h, w) // 50)
+    border = np.concatenate([Y[:b].ravel(), Y[-b:].ravel(), Y[:, :b].ravel(), Y[:, -b:].ravel()])
+    bg = float(np.median(border))
+    # threshold from the background noise, not from the photo's brightness: dark parts of the
+    # photo (shadows along an edge) are still clearly above the very uniform scanner background
+    noise = 1.4826 * float(np.median(np.abs(border - bg)))
+    mask = (Y > bg + max(SKEW_BG_MIN, SKEW_BG_SIGMAS * noise)).astype(np.uint8)
+    k = max(3, min(h, w) // 100) | 1
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(mask, 8)
+    if n < 2:
+        return None
+    big = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    if st[big, cv2.CC_STAT_AREA] < SKEW_MIN_AREA * h * w:
+        return None
+    comp = (lab == big).astype(np.uint8)
+    flood = comp.copy()
+    cv2.floodFill(flood, np.zeros((h + 2, w + 2), np.uint8), (0, 0), 1)   # background from a corner
+    return (comp | (1 - flood)).astype(bool)                               # fill interior holes
+
+
+def _fit_edge(t, s):
+    """Robust line s = a·t + c through edge points.  Returns (angle°, inlier fraction, rms)."""
+    t = np.asarray(t, np.float64)
+    s = np.asarray(s, np.float64)
+    if len(t) < 20:
+        return None
+    keep = np.ones(len(t), bool)
+    for _ in range(3):
+        a, c = np.polyfit(t[keep], s[keep], 1)
+        r = s - (a * t + c)
+        keep = np.abs(r) <= max(1.0, 2.5 * float(np.median(np.abs(r[keep]))))
+    rms = float(np.sqrt(np.mean((s[keep] - (a * t[keep] + c)) ** 2)))
+    return float(np.degrees(np.arctan(a))), float(keep.mean()), rms
+
+
+def _first_rise(Y, margin, border, run):
+    """Per row of Y: index of the first pixel where the brightness rises at least `margin`
+    above that row's own background (median of its first `border` pixels) and stays there
+    for `run` pixels; -1 if none.  Local per row, because the scanner background is not equally
+    dark across the width (per-column calibration), and sustained, so single bright columns
+    (sensor defects) in the background do not count."""
+    bg = np.median(Y[:, :border], axis=1, keepdims=True)
+    over = (Y > bg + margin).astype(np.int32)
+    c = np.cumsum(np.pad(over, ((0, 0), (1, 0))), axis=1)
+    sustained = (c[:, run:] - c[:, :-run]) == run            # over[i : i+run] all true
+    idx = np.argmax(sustained, axis=1)
+    idx[~sustained.any(axis=1)] = -1
+    return idx
+
+
+def _skew_from_edges(Y):
+    """Tilt from line fits to the four photo edges (middle part only); None if unusable.
+    Each edge is found by scanning inwards from the corresponding image border."""
+    h, w = Y.shape
+    b = max(4, min(h, w) // 50)
+    # background noise from the quietest border strip: in a trimmed scan the photo itself can
+    # reach the top/bottom border, and its texture must not raise the threshold
+    noise = min(1.4826 * float(np.median(np.abs(st - np.median(st))))
+                for st in (Y[:b], Y[-b:], Y[:, :b], Y[:, -b:]))
+    margin = max(SKEW_BG_MIN, SKEW_BG_SIGMAS * noise)
+    run = max(3, min(h, w) // 200)
+    left = _first_rise(Y, margin, b, run)
+    right = _first_rise(Y[:, ::-1], margin, b, run)
+    top = _first_rise(Y.T, margin, b, run)
+    bottom = _first_rise(Y[::-1].T, margin, b, run)
+    # rows/columns that cross the photo: an edge found from both sides, far enough apart
+    prow = np.where((left >= 0) & (right >= 0) & (w - 1 - right - left > w // 10))[0]
+    pcol = np.where((top >= 0) & (bottom >= 0) & (h - 1 - bottom - top > h // 10))[0]
+
+    def middle(idx):           # middle part of the photo's extent (corners left out)
+        if len(idx) < 20:
+            return idx[:0]
+        pad = int((idx[-1] - idx[0]) * (1 - SKEW_EDGE_SPAN) / 2)
+        return idx[(idx >= idx[0] + pad) & (idx <= idx[-1] - pad)]
+    ys, xs = middle(prow), middle(pcol)     # either pair of edges may be missing (e.g. trimmed scan)
+    # same sign convention for all edges: + = photo turned clockwise, i.e. the straighten value
+    edges = []
+    for t, s, sign in ((ys, left[ys], 1), (ys, w - 1 - right[ys], 1),
+                       (xs, top[xs], -1), (xs, h - 1 - bottom[xs], -1)):
+        if len(t) < 20:
+            continue
+        if np.median(np.minimum(s, (w if sign == 1 else h) - 1 - s)) <= b:
+            continue                                   # edge lies at the image border (photo clipped/trimmed)
+        fit = _fit_edge(t, s)
+        if fit and fit[1] >= SKEW_MIN_INLIERS and fit[2] <= SKEW_MAX_RMS:
+            edges.append((sign * fit[0], len(t) * fit[1]))      # weight = inlier count (≈ length)
+    if not edges:
+        return None
+    med = float(np.median([a for a, _ in edges]))
+    good = [(a, wt) for a, wt in edges if abs(a - med) <= SKEW_AGREE_DEG]
+    return float(sum(a * wt for a, wt in good) / sum(wt for _, wt in good))
+
+
+def _skew_from_hull(m):
+    """Fallback: angle of the minimum-area rectangle around the photo outline."""
+    contours, _ = cv2.findContours(m.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None
+    (_, _), (_, _), ang = cv2.minAreaRect(cv2.convexHull(max(contours, key=cv2.contourArea)))
+    return -(((ang + 45.0) % 90.0) - 45.0)        # OpenCV angle -> straighten value
+
+
+def find_skew(img):
+    """Tilt of the photo on the dark scanner background, as a `straighten` value in degrees
+    (0.0 if none is found).  Straight lines are fitted to the middle part of the four photo
+    edges; edges that disagree with the others (e.g. where the photo itself is dark at its
+    edge) are ignored, the rest are averaged weighted by length.  Edges are found per row and
+    column against the local background (see _first_rise).  Falls back to the minimum-area
+    rectangle of the outline if no edge is usable."""
+    H, W = img.shape[:2]
+    f = min(1.0, SKEW_WORK_MAX / max(H, W))
+    small = cv2.resize(img, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) if f < 1 else img
+    Y = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_RGB2GRAY), (3, 3), 0).astype(np.float32)
+    ang = _skew_from_edges(Y)
+    if ang is None:
+        m = _photo_mask(Y)
+        ang = _skew_from_hull(m) if m is not None else None
+    if ang is None or abs(ang) < SKEW_MIN_DEG or abs(ang) > SKEW_MAX_DEG:
+        return 0.0
+    return float(ang)
+
+
 def geometry(img, p, stats, scale=1.0):
     if p.rotate:
         img = np.ascontiguousarray(np.rot90(img, k=-(p.rotate // 90) % 4))
-    if abs(p.straighten) > 0.01:
+    angle = p.straighten
+    if p.auto_straighten:
+        skey = ("skew", p.rotate)
+        if skey not in stats:
+            stats[skey] = find_skew(img)
+        angle += stats[skey]
+    if abs(angle) > 0.01:
         h, w = img.shape[:2]
-        M = cv2.getRotationMatrix2D((w / 2, h / 2), -p.straighten, 1.0)
+        M = cv2.getRotationMatrix2D((w / 2, h / 2), -angle, 1.0)
         img = cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     if p.crop:
         h, w = img.shape[:2]
@@ -271,7 +418,7 @@ def geometry(img, p, stats, scale=1.0):
         if x1 - x0 > 8 and y1 - y0 > 8:
             img = img[y0:y1, x0:x1]
     elif p.auto_crop:
-        key = ("crop", p.rotate, round(p.straighten, 2), p.trim_border)
+        key = ("crop", p.rotate, round(angle, 2), p.trim_border)
         if key not in stats:
             stats[key] = find_photo(img, p.trim_border)
         box = stats[key]
