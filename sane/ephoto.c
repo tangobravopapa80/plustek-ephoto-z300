@@ -159,28 +159,99 @@ static void slope_table(unsigned char *out, int dpi)
 }
 
 /* Kalibrierdaten aus dem SPI-Flash: Bank 2 (300 dpi) ab 0x20000, Bank 3
- * (600 dpi) ab 0x30000, jeweils 32 B Kopf ueberspringen.  Im Flash liegen je
+ * (600 dpi) ab 0x30000, jeweils mit 32 B Kopf.  Im Flash liegen je
  * Pixel 12 Byte lueckenlos; das Shading-SRAM erwartet Bloecke zu 42 Pixeln
  * (504 Byte) plus 8 Byte Fueller.  Lueckenlos geladen rotiert die
  * Kanalzuordnung alle 42 Pixel -> senkrechte Farbbaender. */
 #define SHADING_BLOCK_DATA (42 * 12)
 #define SHADING_BLOCK 512
+#define FLASH_HEADER 32
+
+/* AFE gain/offset of this unit.  The first six u16 (LE) of the shading flash
+ * header are the unit's own AFE calibration; the Windows driver writes them
+ * to AFE registers 5, 6, 7, 2, 3, 4 (in this order) right before the shading
+ * upload, as  51 <reg>  5d <high byte>  5e <low byte>.  The recorded sequence
+ * in ephoto_sequence.h contains the values of one particular unit; they are
+ * replaced per scan by the values from the scanner's own flash.
+ * EPHOTO_AFE=builtin keeps the recorded values. */
+#define AFE_ADDR 0x51
+#define AFE_HI   0x5d
+#define AFE_LO   0x5e
+#define AFE_MAX  0x1ff   /* both units seen: 0x000..0x10e; larger = bad header */
+static const unsigned char afe_regs[6] = { 5, 6, 7, 2, 3, 4 };
+
+/* Writable copy of ep_payload for the current scan (AFE values patched in). */
+static unsigned char seq_payload[sizeof(ep_payload)];
+
+static unsigned rd_u16(const unsigned char *p) { return p[0] | p[1] << 8; }
+static unsigned long rd_u32(const unsigned char *p)
+{
+  return p[0] | p[1] << 8 | (unsigned long)p[2] << 16 | (unsigned long)p[3] << 24;
+}
+
+/* Check the flash header against the mode and return the six AFE words.
+ * Returns 0 if the header is consistent, -1 otherwise. */
+static int afe_from_header(const unsigned char *h, const ep_mode *m, unsigned afe[6])
+{
+  if (rd_u16(h + 12) != (unsigned)m->dpi || rd_u32(h + 0x10) != 1
+      || rd_u32(h + 0x14) != (unsigned long)m->pixels * 3
+      || rd_u32(h + 0x18) != (unsigned long)m->pixels)
+    return -1;
+  for (int i = 0; i < 6; i++) {
+    afe[i] = rd_u16(h + 2 * i);
+    if (afe[i] > AFE_MAX) return -1;
+  }
+  return 0;
+}
+
+/* Write the six AFE words into pl (a copy of ep_payload).  The sequence sets
+ * the AFE registers several times (cleared, calibration values, unit values,
+ * cleared again); the unit values are the last write to each of the six
+ * registers before the shading upload, which is where they are replaced.
+ * If a register is not found there, pl is left unchanged and -1 is returned. */
+static int afe_patch(unsigned char *pl, const ep_mode *m, const unsigned afe[6])
+{
+  int pos[6] = { -1, -1, -1, -1, -1, -1 };
+  int shading = -1;
+  for (int i = 0; i < m->seq_len && shading < 0; i++)
+    if (m->seq[i].op == OP_D && m->seq[i].a == DL_SHADING) shading = i;
+  if (shading < 0) return -1;
+  for (int i = 0; i < shading; i++) {
+    const ep_step *s = &m->seq[i];
+    if (s->op != OP_W) continue;
+    for (int k = 0; k + 6 <= s->len; k += 2) {
+      const unsigned char *q = pl + s->off + k;
+      if (q[0] != AFE_ADDR || q[2] != AFE_HI || q[4] != AFE_LO) continue;
+      for (int j = 0; j < 6; j++)
+        if (q[1] == afe_regs[j]) pos[j] = s->off + k;
+    }
+  }
+  for (int j = 0; j < 6; j++)
+    if (pos[j] < 0) return -1;
+  for (int j = 0; j < 6; j++) {
+    pl[pos[j] + 3] = afe[j] >> 8;
+    pl[pos[j] + 5] = afe[j] & 0xff;
+  }
+  return 0;
+}
 
 static int flash_read(unsigned char *out, int len, int dpi);
 
-static int shading_from_flash(unsigned char *out, int len, int dpi, int pixels)
+static int shading_from_flash(unsigned char *out, int len, int dpi, int pixels,
+                              unsigned char *header)
 {
   int data_len = pixels * 12;
-  unsigned char *flat = malloc(data_len);
+  unsigned char *flat = malloc(FLASH_HEADER + data_len);
   if (!flat) return -1;
-  int r = flash_read(flat, data_len, dpi);
+  int r = flash_read(flat, FLASH_HEADER + data_len, dpi);
   if (r == 0) {
+    memcpy(header, flat, FLASH_HEADER);
     memset(out, 0, len);
     for (int src = 0, dst = 0; src < data_len && dst < len;
          src += SHADING_BLOCK_DATA, dst += SHADING_BLOCK) {
       int n = data_len - src < SHADING_BLOCK_DATA ? data_len - src : SHADING_BLOCK_DATA;
       if (n > len - dst) n = len - dst;
-      memcpy(out + dst, flat + src, n);
+      memcpy(out + dst, flat + FLASH_HEADER + src, n);
     }
   }
   free(flat);
@@ -193,7 +264,8 @@ static int flash_read(unsigned char *out, int len, int dpi)
   if (ctrl_out(0x8b, 0x07, &one, 1) != 1) return -1;      /* SPI freischalten */
   if (ctrl_out(0x8b, 0x09, zero4, 4) != 4) return -1;
 
-  unsigned addr = (dpi == 600 ? 0x30000u : 0x20000u) + 0x20;
+  /* from the start of the bank, header included (as the Windows driver does) */
+  unsigned addr = dpi == 600 ? 0x30000u : 0x20000u;
   unsigned char a[4] = { addr, addr >> 8, addr >> 16, addr >> 24 };
   if (ctrl_out(0x8b, 0x0b, a, 4) != 4) return -1;         /* Leseadresse */
 
@@ -263,9 +335,25 @@ static int run_sequence(unsigned char **raw, size_t *raw_len)
   gamma_table(tables[DL_GAMMA_R]);
   memcpy(tables[DL_GAMMA_G], tables[DL_GAMMA_R], 512);
   memcpy(tables[DL_GAMMA_B], tables[DL_GAMMA_R], 512);
+  unsigned char header[FLASH_HEADER];
   if (shading_from_flash(tables[DL_SHADING], mode->shading_len, mode->dpi,
-                         mode->pixels) < 0)
+                         mode->pixels, header) < 0)
     goto fail;
+
+  memcpy(seq_payload, ep_payload, sizeof(seq_payload));
+  {
+    unsigned afe[6];
+    const char *env = getenv("EPHOTO_AFE");
+    if (env && !strcmp(env, "builtin"))
+      dbg("AFE: recorded values (EPHOTO_AFE=builtin)");
+    else if (afe_from_header(header, mode, afe) < 0)
+      dbg("AFE: flash header not as expected, using the recorded values");
+    else if (afe_patch(seq_payload, mode, afe) < 0)
+      dbg("AFE: registers not found in the sequence, using the recorded values");
+    else
+      dbg("AFE from flash: 5=0x%03x 6=0x%03x 7=0x%03x 2=0x%03x 3=0x%03x 4=0x%03x",
+          afe[0], afe[1], afe[2], afe[3], afe[4], afe[5]);
+  }
 
   /* Die mitgeschnittene Sequenz beschreibt nur die Scan-Slots 0-2.  Die
    * Schnellfahr-Slots 3 und 4 nutzt der Auswurf am Ende; stehen dort
@@ -316,11 +404,11 @@ static int run_sequence(unsigned char **raw, size_t *raw_len)
     if (s->op == OP_R && stop_now) { skipped++; continue; }
     switch (s->op) {
     case OP_W:
-      if (ctrl_out(V_WREG, 0, ep_payload + s->off, s->len) != s->len) failed = 1;
+      if (ctrl_out(V_WREG, 0, seq_payload + s->off, s->len) != s->len) failed = 1;
       break;
     case OP_C:
       libusb_control_transfer(dev, REQ_OUT, s->a == 0x8c ? 0x0c : BREQ,
-                              s->a, s->b, (unsigned char *)ep_payload + s->off,
+                              s->a, s->b, seq_payload + s->off,
                               s->len, 1000);
       break;
     case OP_D: {
@@ -387,18 +475,18 @@ static int run_sequence(unsigned char **raw, size_t *raw_len)
   for (int i = last_read + 1; i < mode->seq_len; i++) {
     const ep_step *s = &mode->seq[i];
     if (s->op == OP_W) {
-      if (!paper_left && s->len == 2 && ep_payload[s->off] == REG_MOTOR
-          && (ep_payload[s->off + 1] & 0x10)) {
+      if (!paper_left && s->len == 2 && seq_payload[s->off] == REG_MOTOR
+          && (seq_payload[s->off + 1] & 0x10)) {
         unsigned char noeject[2] = { REG_MOTOR,
-                                     (unsigned char)(ep_payload[s->off + 1] & ~0x10) };
+                                     (unsigned char)(seq_payload[s->off + 1] & ~0x10) };
         ctrl_out(V_WREG, 0, noeject, 2);
         continue;
       }
-      ctrl_out(V_WREG, 0, ep_payload + s->off, s->len);
+      ctrl_out(V_WREG, 0, seq_payload + s->off, s->len);
     }
     else if (s->op == OP_C)
       libusb_control_transfer(dev, REQ_OUT, s->a == 0x8c ? 0x0c : BREQ,
-                              s->a, s->b, (unsigned char *)ep_payload + s->off,
+                              s->a, s->b, seq_payload + s->off,
                               s->len, 1000);
   }
 
