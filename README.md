@@ -19,7 +19,7 @@ the device on Linux.
 | Part | Description |
 |---|---|
 | `sane/` | **SANE backend** in C (libusb). The scanner shows up in GNOME Document Scanner, XSane, GIMP, `scanimage`. 300 and 600 dpi colour, A4. |
-| `app/` | **ePhoto Scan** — GTK 4 / libadwaita app: scanning (manual or automatically when a photo is inserted), filters with live preview, zoom, crop, multi-page documents, export to searchable PDF (OCR), TIFF, JPEG, PNG, text. UI in English or German, following the system language (`app/locale/*.po`). |
+| `app/` | **ePhoto Scan** — GTK 4 / libadwaita app: scanning (manual or automatically when a photo is inserted), filters with live preview, zoom, crop, multi-page documents, export to searchable PDF (OCR), TIFF, JPEG, PNG, text. UI in English, German or Danish, following the system language (`app/locale/*.po`). |
 | `src/` | Python driver and diagnostic tools (pyusb). |
 | `docs/PROTOCOL.md` | The reconstructed USB protocol (German). |
 | `tools/` | udev rule, capture parsers; `tools/re/` reverse-engineering scripts. |

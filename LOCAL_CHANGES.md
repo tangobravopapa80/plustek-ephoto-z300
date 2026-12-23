@@ -1,8 +1,8 @@
 # Changes in this fork
 
 This is a fork of https://github.com/bosstschopp-star/plustek-ephoto-z300 (GPL-2.0-or-later).
-Branch `z300-improvements` is upstream commit `23846c4` plus the changes below. Everything else,
-including the documentation in `README.md`, is upstream's.
+Branch `z300-improvements` is upstream commit `23846c4` plus the changes below. Everything else
+is upstream's.
 
 | Change | Files | Upstream issue |
 |---|---|---|
@@ -10,6 +10,7 @@ including the documentation in `README.md`, is upstream's.
 | The app starts on libadwaita 1.5 (Ubuntu 24.04): fallbacks for `Adw.Spinner` and `Adw.ButtonRow` | `app/ephoto_scan.py` | [#6](https://github.com/bosstschopp-star/plustek-ephoto-z300/issues/6) |
 | App: "Straighten automatically" (auto-deskew) switch in the Geometry group | `app/ephoto_scan.py`, `app/filters.py`, `app/locale/de.po` | [#7](https://github.com/bosstschopp-star/plustek-ephoto-z300/issues/7) |
 | App: Danish translation, used when the system language is Danish | `app/locale/da.po` | — |
+| `install.sh` comments and messages in English; `README.md`: German summary removed, fork note added at the top | `install.sh`, `README.md` | — |
 
 **Why the AFE change matters:** with the built-in values, bright areas of photos (skin, white
 clothes) can come out blown-out white on scanners other than the one the values were recorded on.
