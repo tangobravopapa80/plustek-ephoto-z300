@@ -1246,11 +1246,20 @@ class Window(Adw.ApplicationWindow):
 
 class App(Adw.Application):
     def __init__(self, argv):
-        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.selftest = argv[:1] == ["--selftest"]
+        # One window per session: starting the app again brings the open window to the front
+        # (and opens the file it was given there).  Two windows would both poll the paper
+        # sensor and break each other's scans.  The self-test runs as its own process.
+        flags = Gio.ApplicationFlags.NON_UNIQUE if self.selftest else Gio.ApplicationFlags.HANDLES_OPEN
+        super().__init__(application_id=APP_ID, flags=flags)
         self.argv = argv
+        self.win = None
 
     def do_activate(self):
-        win = Window(self)
+        if self.win is not None:
+            self.win.present()
+            return
+        win = self.win = Window(self)
         self.set_accels_for_action("win.save-raw", ["<Shift><Control>s"])
         for name, key, fn in (("open", "<Control>o", win.open_dialog), ("save", "<Control>s", win.save_dialog)):
             a = Gio.SimpleAction.new(name, None)
@@ -1263,10 +1272,14 @@ class App(Adw.Application):
                              ("win.crop-cancel", ["Escape"])):
             self.set_accels_for_action(action, keys)
         win.present()
-        if self.argv[:1] == ["--selftest"]:
+        if self.selftest:
             self._selftest(win, *self.argv[1:])
-        elif self.argv:
-            win.load_file(self.argv[0])
+
+    def do_open(self, files, *_hint):
+        self.activate()
+        path = files[0].get_path() if files else None
+        if path:
+            self.win.load_file(path)
 
 
     def _selftest(self, win, image, shot, preset="0", mode="0"):
@@ -1310,7 +1323,8 @@ class App(Adw.Application):
 def main():
     args = sys.argv[1:]
     app = App(args)
-    return app.run([sys.argv[0]])
+    # files go through GApplication, so a second start can hand them to the open window
+    return app.run([sys.argv[0]] + ([] if app.selftest else args))
 
 
 if __name__ == "__main__":
