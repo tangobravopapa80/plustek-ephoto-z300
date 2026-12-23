@@ -1,23 +1,30 @@
-# Local build (private)
+# Changes in this fork
 
-This is a private copy of https://github.com/bosstschopp-star/plustek-ephoto-z300
-(GPL-2.0-or-later), based on upstream commit `23846c4`, with three local changes on branch `z300-local`:
+This is a fork of https://github.com/bosstschopp-star/plustek-ephoto-z300 (GPL-2.0-or-later).
+Branch `z300-improvements` is upstream commit `23846c4` plus the changes below. Everything else,
+including the documentation in `README.md`, is upstream's.
 
-| Change | Files | Upstream |
+| Change | Files | Upstream issue |
 |---|---|---|
-| AFE gain/offset read from **each scanner's own** flash header at scan time (falls back to upstream's values if the header looks wrong; `EPHOTO_AFE=builtin` forces them) | `sane/ephoto.c` | issue #5 |
-| App starts on libadwaita 1.5 (Ubuntu 24.04): fallbacks for `Adw.Spinner` / `Adw.ButtonRow` | `app/ephoto_scan.py` | issue #6 |
-| App: "Straighten automatically" (auto-deskew) | `app/ephoto_scan.py`, `app/filters.py`, `app/locale/de.po` | issue #7 |
+| The backend reads the AFE gain/offset (the scanner's analogue brightness settings) from **each scanner's own** shading header in flash at scan time, like the Windows driver, instead of using values recorded on one unit. If the header looks invalid, it falls back to upstream's values. `EPHOTO_AFE=builtin` forces upstream's values. | `sane/ephoto.c` | [#5](https://github.com/bosstschopp-star/plustek-ephoto-z300/issues/5) |
+| The app starts on libadwaita 1.5 (Ubuntu 24.04): fallbacks for `Adw.Spinner` and `Adw.ButtonRow` | `app/ephoto_scan.py` | [#6](https://github.com/bosstschopp-star/plustek-ephoto-z300/issues/6) |
+| App: "Straighten automatically" (auto-deskew) switch in the Geometry group | `app/ephoto_scan.py`, `app/filters.py`, `app/locale/de.po` | [#7](https://github.com/bosstschopp-star/plustek-ephoto-z300/issues/7) |
+| App: Danish translation, used when the system language is Danish | `app/locale/da.po` | — |
 
-The AFE values are no longer hard-coded: each Z300 stores its own in the header of its shading
-data in flash, and the backend now uses them, like the Windows driver. Check with
-`EPHOTO_DEBUG=1 scanimage ... 2>&1 | grep AFE`, which prints the values in use.
+**Why the AFE change matters:** with the built-in values, bright areas of photos (skin, white
+clothes) can come out blown-out white on scanners other than the one the values were recorded on.
+With each scanner's own values, scans match the Windows driver. To see which values are used:
+`EPHOTO_DEBUG=1 scanimage ... 2>&1 | grep AFE`.
+
+**Tested on:** one Z300 (07b3:143d, bcdDevice 7.02), at 300 and 600 dpi, on a system based on
+Ubuntu 24.04. Not tested on other units or distributions. Auto-straighten has been tested on six
+scans of one photo and on synthetic images, not on documents with white backgrounds.
 
 ## Install
 
 ```sh
-git clone https://github.com/tangobravopapa80/plustek-ephoto-z300-local.git
-cd plustek-ephoto-z300-local
+git clone -b z300-improvements https://github.com/tangobravopapa80/plustek-ephoto-z300.git
+cd plustek-ephoto-z300
 sudo bash install.sh                  # build deps, udev rule, SANE backend
 scanimage -L
 
@@ -35,3 +42,7 @@ from an earlier manual install, remove one of them so the backend is listed only
 git remote add upstream https://github.com/bosstschopp-star/plustek-ephoto-z300.git
 git fetch upstream && git rebase upstream/main
 ```
+
+---
+*The analysis, code and text of these changes were prepared with an AI assistant (Claude by
+Anthropic) and tested on the fork owner's own scanner. Please review them before relying on them.*

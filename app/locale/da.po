@@ -1,0 +1,542 @@
+# Danish translation of ePhoto Scan.
+# Read at runtime by i18n.py; no compilation needed.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: da\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Free"
+msgstr "Fri"
+
+msgid "Original"
+msgstr "Som originalen"
+
+msgid "Square 1:1"
+msgstr "Kvadrat 1:1"
+
+msgid "4 × 6 in (2:3)"
+msgstr "10 × 15 (2:3)"
+
+msgid "5 × 7 in (5:7)"
+msgstr "13 × 18 (5:7)"
+
+msgid "Scan on button press"
+msgstr "Scan ved tryk på knap"
+
+msgid "Automatically when inserted"
+msgstr "Automatisk når der lægges et foto i"
+
+msgid "Start scan"
+msgstr "Scanstart"
+
+msgid "Append new scans as additional page"
+msgstr "Tilføj nye scanninger som ekstra side"
+
+msgid "Start new document"
+msgstr "Start nyt dokument"
+
+msgid "Multi-page documents"
+msgstr "Dokumenter med flere sider"
+
+msgid "Scan length"
+msgstr "Scanlængde"
+
+msgid "Keep full scan length (crop by hand)"
+msgstr "Behold fuld scanlængde (beskær manuelt)"
+
+msgid "Driver does not support full scan length — please reinstall it."
+msgstr "Driveren understøtter ikke fuld scanlængde — installer den venligst igen."
+
+msgid "Resolution"
+msgstr "Opløsning"
+
+msgid "Recognize text (current page) …"
+msgstr "Genkend tekst (aktuel side) …"
+
+msgid "Save raw scan …"
+msgstr "Gem råscanning …"
+
+msgid "About ePhoto Scan"
+msgstr "Om ePhoto Scan"
+
+msgid "Whole image (0)"
+msgstr "Hele billedet (0)"
+
+msgid "Straighten"
+msgstr "Ret op"
+
+msgid "degrees"
+msgstr "grader"
+
+msgid "Crop to photo automatically"
+msgstr "Beskær automatisk til fotoet"
+
+msgid "remove dark scanner background"
+msgstr "fjern scannerens mørke baggrund"
+
+msgid "Also remove paper border"
+msgstr "Fjern også papirkanten"
+
+msgid "cut off the white or cream border of old prints"
+msgstr "skær den hvide eller cremefarvede kant af gamle aftryk væk"
+
+msgid "Inset margin"
+msgstr "Margen indad"
+
+msgid "pixels, for automatic crop"
+msgstr "pixels, ved automatisk beskæring"
+
+msgid "Scanner curve"
+msgstr "Scannerkurve"
+
+msgid "on for raw scans — like the Windows software"
+msgstr "til for råscanninger — som Windows-softwaren"
+
+msgid "Auto levels"
+msgstr "Automatisk toneniveau"
+
+msgid "Brightness"
+msgstr "Lysstyrke"
+
+msgid "Contrast"
+msgstr "Kontrast"
+
+msgid "Gamma"
+msgstr "Gamma"
+
+msgid "Color temperature"
+msgstr "Farvetemperatur"
+
+msgid "cool ↔ warm"
+msgstr "kold ↔ varm"
+
+msgid "Tint"
+msgstr "Farvetone"
+
+msgid "green ↔ magenta"
+msgstr "grøn ↔ magenta"
+
+msgid "Saturation"
+msgstr "Mætning"
+
+msgid "Fix staircase artifacts"
+msgstr "Ret trappeeffekt"
+
+msgid "scanner line offset"
+msgstr "scannerens linjeforskydning"
+
+msgid "Restore faded colors"
+msgstr "Gendan falmede farver"
+
+msgid "color cast of old prints"
+msgstr "farvestik i gamle aftryk"
+
+msgid "Local contrast"
+msgstr "Lokal kontrast"
+
+msgid "Dust &amp; scratches"
+msgstr "Støv &amp; ridser"
+
+msgid "Denoise"
+msgstr "Støjreduktion"
+
+msgid "Smooth film grain"
+msgstr "Udglat filmkorn"
+
+msgid "Sharpen"
+msgstr "Gør skarpere"
+
+msgid "Sharpen radius"
+msgstr "Skarphedsradius"
+
+msgid "pixels"
+msgstr "pixels"
+
+msgid "Recognizing text …"
+msgstr "Genkender tekst …"
+
+msgid "Aspect ratio"
+msgstr "Billedformat"
+
+msgid "JPEG quality"
+msgstr "JPEG-kvalitet"
+
+msgid "Cancel"
+msgstr "Annuller"
+
+msgid "Save …"
+msgstr "Gem …"
+
+msgid "Scan"
+msgstr "Scan"
+
+msgid "Scan on button press or automatically"
+msgstr "Scan ved tryk på knap eller automatisk"
+
+msgid "Open image (Ctrl+O)"
+msgstr "Åbn billede (Ctrl+O)"
+
+msgid "Save"
+msgstr "Gem"
+
+msgid "Save edited image (Ctrl+S)"
+msgstr "Gem redigeret billede (Ctrl+S)"
+
+msgid "Zoom out (−)"
+msgstr "Zoom ud (−)"
+
+msgid "Fit"
+msgstr "Tilpas"
+
+msgid "Zoom level"
+msgstr "Zoomniveau"
+
+msgid "Zoom in (+)"
+msgstr "Zoom ind (+)"
+
+msgid "Before"
+msgstr "Før"
+
+msgid "Compare without filters (scanner curve only)"
+msgstr "Sammenlign uden filtre (kun scannerkurve)"
+
+msgid "No image yet"
+msgstr "Intet billede endnu"
+
+msgid "Insert a photo and press “Scan”\nor open an image."
+msgstr "Læg et foto i, og tryk på »Scan«\neller åbn et billede."
+
+msgid "Scanning …"
+msgstr "Scanner …"
+
+msgid "The sheet is passing through the scanner."
+msgstr "Arket kører gennem scanneren."
+
+msgid "Preset"
+msgstr "Forudindstilling"
+
+msgid "Style"
+msgstr "Stil"
+
+msgid "Reset to preset"
+msgstr "Nulstil til forudindstilling"
+
+msgid "Geometry"
+msgstr "Geometri"
+
+msgid "Rotate"
+msgstr "Rotér"
+
+msgid "Crop"
+msgstr "Beskær"
+
+msgid "whole image"
+msgstr "hele billedet"
+
+msgid "Set frame …"
+msgstr "Sæt ramme …"
+
+msgid "Drag the crop in the image (C)"
+msgstr "Træk beskæringen i billedet (C)"
+
+msgid "Tone &amp; Color"
+msgstr "Tone &amp; farve"
+
+msgid "Color mode"
+msgstr "Farvetilstand"
+
+msgid "Photo restoration"
+msgstr "Fotorestaurering"
+
+msgid "Sharpness &amp; Noise"
+msgstr "Skarphed &amp; støj"
+
+msgid "Affects the finest details — zoom in to judge (mouse wheel, double-click = 100 %)."
+msgstr "Påvirker de fineste detaljer — zoom ind for at bedømme (musehjul, dobbeltklik = 100 %)."
+
+msgid "Reset"
+msgstr "Nulstil"
+
+msgid "This filter is only visible when zoomed in — double-click the image for 100 %"
+msgstr "Dette filter kan kun ses, når der er zoomet ind — dobbeltklik i billedet for 100 %"
+
+msgid "Image is already processed — scanner curve turned off"
+msgstr "Billedet er allerede behandlet — scannerkurven er slået fra"
+
+msgid "Move page forward"
+msgstr "Flyt side frem"
+
+msgid "Move page back"
+msgstr "Flyt side tilbage"
+
+msgid "Remove page"
+msgstr "Fjern side"
+
+msgid "Apply to all pages"
+msgstr "Anvend på alle sider"
+
+msgid "Apply this page's settings to all pages (except crop)"
+msgstr "Anvend denne sides indstillinger på alle sider (undtagen beskæring)"
+
+msgid "Scan another page"
+msgstr "Scan en side mere"
+
+msgid "Undo"
+msgstr "Fortryd"
+
+msgid "Multi-page: each scan is appended as another page"
+msgstr "Flere sider: hver scanning tilføjes som en ny side"
+
+msgid "Discard"
+msgstr "Kassér"
+
+msgid "Text recognition not installed: sudo apt install tesseract-ocr"
+msgstr "Tekstgenkendelse er ikke installeret: sudo apt install tesseract-ocr"
+
+msgid "Swap portrait/landscape"
+msgstr "Skift mellem stående/liggende"
+
+msgid "Whole image"
+msgstr "Hele billedet"
+
+msgid "Set frame to the whole image"
+msgstr "Sæt rammen til hele billedet"
+
+msgid "Apply"
+msgstr "Anvend"
+
+msgid "Automatic"
+msgstr "Automatisk"
+
+msgid "Scanning starts as soon as a photo is inserted — click to scan now"
+msgstr "Scanningen starter, så snart der lægges et foto i — klik for at scanne nu"
+
+msgid "Scan now"
+msgstr "Scan nu"
+
+msgid "Insert a photo — scanning starts automatically.\nOr open an image."
+msgstr "Læg et foto i — scanningen starter automatisk.\nEller åbn et billede."
+
+msgid "No sheet inserted."
+msgstr "Der er ikke lagt et ark i."
+
+msgid "Open image"
+msgstr "Åbn billede"
+
+msgid "Images"
+msgstr "Billeder"
+
+msgid "Save raw scan"
+msgstr "Gem råscanning"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Pages"
+msgstr "Sider"
+
+msgid "Text recognition language"
+msgstr "Sprog til tekstgenkendelse"
+
+msgid "set manually"
+msgstr "sat manuelt"
+
+msgid "line offset detected and corrected"
+msgstr "linjeforskydning fundet og rettet"
+
+msgid "Settings applied to all {n} pages"
+msgstr "Indstillingerne er anvendt på alle {n} sider"
+
+msgid "New document?"
+msgstr "Nyt dokument?"
+
+msgid "(no text recognized)"
+msgstr "(ingen tekst genkendt)"
+
+msgid "Copy"
+msgstr "Kopiér"
+
+msgid "Text copied to clipboard"
+msgstr "Teksten er kopieret til udklipsholderen"
+
+msgid "Scanner not found — is it connected and not passed through to a VM?"
+msgstr "Scanneren blev ikke fundet — er den tilsluttet og ikke videregivet til en VM?"
+
+msgid "Restore"
+msgstr "Gendan"
+
+msgid "Text recognition missing — please install it"
+msgstr "Tekstgenkendelse mangler — installer den venligst"
+
+msgid "This format needs text recognition: sudo apt install tesseract-ocr"
+msgstr "Dette format kræver tekstgenkendelse: sudo apt install tesseract-ocr"
+
+msgid "automatic"
+msgstr "automatisk"
+
+msgid "Color"
+msgstr "Farve"
+
+msgid "Black and white"
+msgstr "Sort-hvid"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "line offset detected — not corrected"
+msgstr "linjeforskydning fundet — ikke rettet"
+
+msgid "no line offset in image — nothing to do"
+msgstr "ingen linjeforskydning i billedet — intet at gøre"
+
+msgid "Processing error: {err}"
+msgstr "Fejl under behandling: {err}"
+
+msgid "CROP: drag a frame, Enter applies, Esc cancels"
+msgstr "BESKÆR: træk en ramme, Enter anvender, Esc annullerer"
+
+msgid "Page {n} removed"
+msgstr "Side {n} fjernet"
+
+msgid "Scan failed: {err}"
+msgstr "Scanning mislykkedes: {err}"
+
+msgid "_raw"
+msgstr "_raa"
+
+msgid "Current page only"
+msgstr "Kun aktuel side"
+
+msgid "Saving failed: {err}"
+msgstr "Kunne ikke gemme: {err}"
+
+msgid "Scanning and editing with the Plustek ePhoto Z300"
+msgstr "Scanning og redigering med Plustek ePhoto Z300"
+
+msgid "Staircase correction failed: {err}"
+msgstr "Rettelse af trappeeffekt mislykkedes: {err}"
+
+msgid "Cannot open {name}: {err}"
+msgstr "Kan ikke åbne {name}: {err}"
+
+msgid "BEFORE"
+msgstr "FØR"
+
+msgid "Page {n}: {name}"
+msgstr "Side {n}: {name}"
+
+msgid "The current document ({n} page) has not been saved."
+msgid_plural "The current document ({n} pages) has not been saved."
+msgstr[0] "Det aktuelle dokument ({n} side) er ikke gemt."
+msgstr[1] "Det aktuelle dokument ({n} sider) er ikke gemt."
+
+msgid "“{name}” was not saved"
+msgstr "»{name}« blev ikke gemt"
+
+msgid "German + English"
+msgstr "Tysk + engelsk"
+
+msgid "Saved: {name}"
+msgstr "Gemt: {name}"
+
+msgid "All {n} pages"
+msgstr "Alle {n} sider"
+
+msgid "Recognized text — page {n}"
+msgstr "Genkendt tekst — side {n}"
+
+msgid "scanimage exit code {code}"
+msgstr "scanimage returkode {code}"
+
+msgid "and {n} more"
+msgid_plural "and {n} more"
+msgstr[0] "og {n} mere"
+msgstr[1] "og {n} mere"
+
+msgid "Result {size} px ({w}×{h} mm)"
+msgstr "Resultat {size} px ({w}×{h} mm)"
+
+msgid "German"
+msgstr "Tysk"
+
+msgid "English"
+msgstr "Engelsk"
+
+msgid "French"
+msgstr "Fransk"
+
+msgid "Italian"
+msgstr "Italiensk"
+
+msgid "Spanish"
+msgstr "Spansk"
+
+msgid "Dutch"
+msgstr "Hollandsk"
+
+msgid "German (Fraktur)"
+msgstr "Tysk (fraktur)"
+
+msgid "Fraktur"
+msgstr "Fraktur"
+
+msgid "PDF, searchable (with text recognition)"
+msgstr "PDF, søgbar (med tekstgenkendelse)"
+
+msgid "PDF, image only"
+msgstr "PDF, kun billede"
+
+msgid "TIFF, all pages in one file"
+msgstr "TIFF, alle sider i én fil"
+
+msgid "JPEG, one file per page"
+msgstr "JPEG, én fil pr. side"
+
+msgid "PNG, one file per page"
+msgstr "PNG, én fil pr. side"
+
+msgid "Text (recognized text only)"
+msgstr "Tekst (kun genkendt tekst)"
+
+msgid "Text recognition failed: "
+msgstr "Tekstgenkendelse mislykkedes: "
+
+msgid "Page {i} of {n} …"
+msgstr "Side {i} af {n} …"
+
+msgid "Waiting for photo …"
+msgstr "Venter på foto …"
+
+msgid "Photo detected …"
+msgstr "Foto fundet …"
+
+msgid "Scanner not found"
+msgstr "Scanneren blev ikke fundet"
+
+msgid "Scanner not reachable"
+msgstr "Scanneren kan ikke nås"
+
+msgid "Remove the photo …"
+msgstr "Tag fotoet ud …"
+
+msgid "Photo (like Windows)"
+msgstr "Foto (som Windows)"
+
+msgid "Restore old photo"
+msgstr "Restaurér gammelt foto"
+
+msgid "Black-and-white photo"
+msgstr "Sort-hvid-foto"
+
+msgid "Document / text"
+msgstr "Dokument / tekst"
+
+msgid "No processing"
+msgstr "Ingen behandling"
+
+msgid "Straighten automatically"
+msgstr "Ret automatisk op"
+
+msgid "detect the tilt of the photo and rotate it straight"
+msgstr "find fotoets hældning, og drej det lige"
