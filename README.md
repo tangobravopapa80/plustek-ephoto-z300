@@ -10,8 +10,6 @@ sheet-fed photo scanner (USB `07b3:143d`, internally "M21", Genesys Logic
 CGL126). Plustek does not provide a Linux driver, and VueScan does not support
 the device on Linux.
 
-*Deutsch: siehe [unten](#deutsch).*
-
 > **Status:** works on the author's device. Tested on Ubuntu with one scanner;
 > other units may differ. Use at your own risk.
 > Not affiliated with or endorsed by Plustek.
@@ -86,22 +84,3 @@ only to identify the supported hardware.
 ## License
 
 GPL-2.0-or-later (see `LICENSE`), compatible with the SANE project.
-
----
-
-## Deutsch
-
-Inoffizieller, per Reverse Engineering entstandener Linux-Treiber für den
-Fotoscanner **Plustek ePhoto Z300**.
-
-- `sane/` — SANE-Backend: Scanner erscheint im Dokumenten-Scanner, XSane, GIMP.
-- `app/` — **ePhoto Scan**: Scannen (per Knopf oder automatisch beim Einlegen),
-  Filter mit Live-Vorschau (Ton & Farbe, Restaurierung, Schärfe & Rauschen),
-  Zoom, Zuschneiden, mehrseitige Dokumente, Export als durchsuchbares PDF,
-  TIFF, JPEG, PNG oder Text. Oberfläche auf Deutsch oder Englisch, je nach
-  Systemsprache.
-- `docs/PROTOCOL.md` — das rekonstruierte USB-Protokoll.
-
-Installation siehe oben (`sudo bash install.sh`, danach optional
-`bash app/install_app.sh`). Getestet mit einem Gerät unter Ubuntu; keine
-Verbindung zu Plustek.
