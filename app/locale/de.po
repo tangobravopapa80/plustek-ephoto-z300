@@ -540,3 +540,21 @@ msgstr "Automatisch begradigen"
 
 msgid "detect the tilt of the photo and rotate it straight"
 msgstr "Schräglage des Fotos erkennen und gerade drehen"
+
+msgid "Photo details"
+msgstr "Fotodetails"
+
+msgid "Date e.g. 1978, 06.1978 or 15.06.1978. Saved in JPEG, PNG and TIFF files."
+msgstr "Datum z. B. 1978, 06.1978 oder 15.06.1978. Wird in JPEG-, PNG- und TIFF-Dateien gespeichert."
+
+msgid "Date taken"
+msgstr "Aufnahmedatum"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Date not understood — use e.g. 1978, 06.1978 or 15.06.1978"
+msgstr "Datum nicht erkannt — z. B. 1978, 06.1978 oder 15.06.1978"
+
+msgid "Page {n}: date taken not understood: “{date}”"
+msgstr "Seite {n}: Aufnahmedatum nicht erkannt: „{date}“"

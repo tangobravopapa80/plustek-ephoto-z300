@@ -19,9 +19,10 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, TiffImagePlugin
 
 import filters as F
+import photo_meta as M
 from i18n import N_, _, system_languages
 
 PREVIEW_MAX = 1400
@@ -117,9 +118,19 @@ def export(pages, path, fmt, lang="deu", quality=90, progress=None):
             img = render_page(pg)
             f = _numbered(path, i, n)
             kw = {"quality": quality, "subsampling": 0} if key == "jpg" else {}
-            img.save(f, dpi=(pg.dpi, pg.dpi), **kw)
+            img.save(f, dpi=(pg.dpi, pg.dpi), exif=M.exif_for(getattr(pg, "meta", None)), **kw)
             out.append(f)
         return out
+
+    if key == "tiff":
+        # page by page straight into the file, each page with its own date and description
+        with TiffImagePlugin.AppendingTiffWriter(str(path), new=True) as tf:
+            for i, pg in enumerate(pages):
+                say(_("Page {i} of {n} …").format(i=i + 1, n=n))
+                render_page(pg).save(tf, format="TIFF", dpi=(pg.dpi, pg.dpi), compression="tiff_deflate",
+                                     tiffinfo=M.tiffinfo_for(getattr(pg, "meta", None)))
+                tf.newFrame()
+        return [path]
 
     with tempfile.TemporaryDirectory(prefix="ephoto-export-") as tmp:
         tmp = Path(tmp)
@@ -127,18 +138,11 @@ def export(pages, path, fmt, lang="deu", quality=90, progress=None):
         for i, pg in enumerate(pages):        # Seiten einzeln rechnen und ablegen: wenig Speicher
             say(_("Page {i} of {n} …").format(i=i + 1, n=n))
             img = render_page(pg)
-            if key == "tiff":
-                f = tmp / f"s{i:03d}.tif"
-                img.save(f, dpi=(pg.dpi, pg.dpi), compression="tiff_deflate")
-            else:
-                f = tmp / f"s{i:03d}.jpg"      # Tesseract übernimmt JPEG unverändert ins PDF
-                img.save(f, dpi=(pg.dpi, pg.dpi), quality=quality, subsampling=0)
+            f = tmp / f"s{i:03d}.jpg"          # Tesseract übernimmt JPEG unverändert ins PDF
+            img.save(f, dpi=(pg.dpi, pg.dpi), quality=quality, subsampling=0)
             files.append(f)
 
-        if key == "tiff":
-            first, *rest = (Image.open(f) for f in files)
-            first.save(path, save_all=True, append_images=rest, compression="tiff_deflate")
-        elif key == "pdf-plain":
+        if key == "pdf-plain":
             first, *rest = (Image.open(f) for f in files)
             first.save(path, "PDF", save_all=True, append_images=rest, resolution=float(pages[0].dpi),
                        quality=quality)

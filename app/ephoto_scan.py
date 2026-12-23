@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import filters as F  # noqa: E402
 import export as X  # noqa: E402
 import paper as PW  # noqa: E402
+import photo_meta as M  # noqa: E402
 import viewer as V  # noqa: E402
 from i18n import N_, _, ngettext  # noqa: E402
 
@@ -71,9 +72,10 @@ def to_texture(arr):
 class Page:
     """Eine Seite des Dokuments: Rohbild, entzerrte Fassung, eigene Einstellungen."""
 
-    def __init__(self, src, dj, before, dpi, name, processed, params):
+    def __init__(self, src, dj, before, dpi, name, processed, params, meta=None):
         self.src, self.dj, self.before = src, dj, before
         self.dpi, self.name, self.processed, self.params = dpi, name, processed, params
+        self.meta = meta if meta is not None else M.empty()     # date taken, description
         self.proxies = {}
         self.thumb = None
 
@@ -114,6 +116,8 @@ class Window(Adw.ApplicationWindow):
         self.dpi = 600
         self.source_name = "scan"
         self.params = F.Params()
+        self.meta = M.empty()        # photo details of the current page (date taken, description)
+        self._typing_saved = {}
         self._geom_cache = None      # (Schlüssel, geometrisch bearbeitetes Vollbild)
         self._last = None            # (Parameter, Kennwerte) der zuletzt gerechneten Vorschau
         self.cropping = False
@@ -340,6 +344,20 @@ class Window(Adw.ApplicationWindow):
         self._slider(g, _("Sharpen"), "sharpen", 0, 3, 0.05, 2)
         self._slider(g, _("Sharpen radius"), "sharpen_radius", 0.5, 3, 0.1, 1, _("pixels"))
         page.add(g)
+
+        g = Adw.PreferencesGroup(title=_("Photo details"),
+                                 description=_("Date e.g. 1978, 06.1978 or 15.06.1978. "
+                                               "Saved in JPEG, PNG and TIFF files."))
+        self.date_row = Adw.EntryRow(title=_("Date taken"))
+        self.desc_row = Adw.EntryRow(title=_("Description"))
+        for row, key in ((self.date_row, "date"), (self.desc_row, "description")):
+            row.connect("changed", lambda r, key=key: self._set_meta(key, r.get_text()))
+            focus = Gtk.EventControllerFocus()
+            focus.connect("enter", lambda *_a: self._typing(True))
+            focus.connect("leave", lambda *_a: self._typing(False))
+            row.add_controller(focus)
+            g.add(row)
+        page.add(g)
         return page
 
     def _slider(self, group, title, field, lo, hi, step, digits, subtitle=None):
@@ -403,6 +421,48 @@ class Window(Adw.ApplicationWindow):
         for f, b in self._reset_btns.items():
             b.set_sensitive(getattr(self.params, f) != getattr(pre, f))
 
+    # ---- Photo details ----------------------------------------------------------
+    TYPING_ACTIONS = ("crop", "crop-apply", "crop-cancel", "zoom-in", "zoom-out", "zoom-fit", "zoom-100")
+
+    def _typing(self, on):
+        """While a text field has focus, keys like c, 0, 1, + and - must type, not zoom or crop."""
+        if on:
+            self._typing_saved = {}
+            for name in self.TYPING_ACTIONS:
+                a = self.lookup_action(name)
+                if a is not None:
+                    self._typing_saved[name] = a.get_enabled()
+                    a.set_enabled(False)
+        else:
+            for name, was in self._typing_saved.items():
+                if was:
+                    self.lookup_action(name).set_enabled(True)
+            self._typing_saved = {}
+
+    def _set_meta(self, key, text):
+        if self._updating or self.meta.get(key) == text:
+            return
+        self.meta[key] = text
+        if self.pages:
+            self._dirty = True
+        if key == "date":
+            self._mark_date()
+
+    def _mark_date(self):
+        ok = M.is_valid_date(self.meta.get("date", ""))
+        if ok:
+            self.date_row.remove_css_class("error")
+        else:
+            self.date_row.add_css_class("error")
+        self.date_row.set_tooltip_text(None if ok else _("Date not understood — use e.g. 1978, 06.1978 or 15.06.1978"))
+
+    def _show_meta(self):
+        self._updating = True
+        self.date_row.set_text(self.meta.get("date", ""))
+        self.desc_row.set_text(self.meta.get("description", ""))
+        self._updating = False
+        self._mark_date()
+
     # ---- Parameter -----------------------------------------------------------
     def _preset(self):
         return list(F.PRESETS.values())[self.preset_row.get_selected()]
@@ -444,7 +504,7 @@ class Window(Adw.ApplicationWindow):
     # ---- Bild laden ------------------------------------------------------------
     _is_processed_file = False
 
-    def set_image(self, rgb, dpi, name, processed=False):
+    def set_image(self, rgb, dpi, name, processed=False, meta=None):
         """Neues Bild.  Die Treppen-Korrektur hängt nicht von den Reglern ab und
         wird deshalb einmal je Bild im Hintergrund gerechnet."""
         rgb = np.ascontiguousarray(rgb)
@@ -458,12 +518,12 @@ class Window(Adw.ApplicationWindow):
             if err:
                 self.toast(_("Staircase correction failed: {err}").format(err=err))
                 res = (rgb, None, 0.0, 0.0)
-            self._use_image(rgb, res, dpi, name, processed)
+            self._use_image(rgb, res, dpi, name, processed, meta)
             return False
 
         self.worker.submit(job, done)
 
-    def _use_image(self, rgb, jitter, dpi, name, processed):
+    def _use_image(self, rgb, jitter, dpi, name, processed, meta=None):
         """Neues Bild als Seite übernehmen — angehängt im Mehrseiten-Modus, sonst als neues Dokument."""
         dj, _offs, before, _after = jitter
         if self.cropping:
@@ -473,7 +533,10 @@ class Window(Adw.ApplicationWindow):
         base = replace(self.params, crop=None, scanner_curve=not processed)
         if processed and self.params.scanner_curve:
             self.toast(_("Image is already processed — scanner curve turned off"))
-        page = Page(rgb, dj if dj is not rgb else None, before, dpi, name, processed, base)
+        # photo details: those stored in an opened file, otherwise carried over from the
+        # previous photo (scanning a batch from one album means typing them once)
+        page = Page(rgb, dj if dj is not rgb else None, before, dpi, name, processed, base,
+                    dict(meta) if meta else dict(self.meta))
         if self.multipage and self.pages:
             self._store_current()
             self.pages.append(page)
@@ -496,6 +559,8 @@ class Window(Adw.ApplicationWindow):
         self.full_src, self.full_dj, self._jitter_before = pg.src, pg.dj, pg.before
         self.dpi, self.source_name, self._is_processed_file = pg.dpi, pg.name, pg.processed
         self.params = pg.params
+        self.meta = pg.meta
+        self._show_meta()
         self._proxies = pg.proxies
         self._geom_cache = None
         self._select_source()
@@ -521,13 +586,14 @@ class Window(Adw.ApplicationWindow):
         try:
             im = Image.open(path)
             dpi = int(round(im.info.get("dpi", (self.dpi, self.dpi))[0])) or 600
+            meta = M.read_from(im)
             rgb = np.asarray(im.convert("RGB"))
         except Exception as e:  # noqa: BLE001
             self.toast(_("Cannot open {name}: {err}").format(name=Path(path).name, err=e))
             return
         # lineare Rohdaten sind sehr dunkel (Median ~80); aufbereitete Bilder nicht
         processed = float(np.median(rgb[::8, ::8])) > 110
-        self.set_image(rgb, dpi, Path(path).stem, processed)
+        self.set_image(rgb, dpi, Path(path).stem, processed, meta)
         self._dirty = False              # liegt ja als Datei vor
 
     def _set_sensitive(self, on):
@@ -778,6 +844,7 @@ class Window(Adw.ApplicationWindow):
         if self.cropping:
             self.finish_crop(False)
         self.pages, self.cur = [], -1
+        self.meta = dict(self.meta)      # keep the details for the next photo, detached from the old page
         self.full = self.proxy = None
         self._last = None
         self._dirty = False
@@ -1081,6 +1148,12 @@ class Window(Adw.ApplicationWindow):
                 self.toast(_("This format needs text recognition: sudo apt install tesseract-ocr"))
                 return
             pages = self.pages if pages_row.get_selected() == 0 else [self.pages[self.cur]]
+            if key in ("jpg", "png", "tiff"):
+                for pg in pages:
+                    if not M.is_valid_date(pg.meta.get("date", "")):
+                        self.toast(_("Page {n}: date taken not understood: “{date}”").format(
+                            n=self.pages.index(pg) + 1, date=pg.meta["date"]))
+                        return
             lang = lang_codes[lang_row.get_selected()] if langs else None
             q = int(quality.get_value())
             self.settings.update({"format_multi" if n > 1 else "format": key, "quality": q})

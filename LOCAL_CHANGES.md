@@ -10,6 +10,7 @@ is upstream's.
 | The app starts on libadwaita 1.5 (Ubuntu 24.04): fallbacks for `Adw.Spinner` and `Adw.ButtonRow` | `app/ephoto_scan.py` | [#6](https://github.com/bosstschopp-star/plustek-ephoto-z300/issues/6) |
 | App: "Straighten automatically" (auto-deskew) switch in the Geometry group | `app/ephoto_scan.py`, `app/filters.py`, `app/locale/de.po` | [#7](https://github.com/bosstschopp-star/plustek-ephoto-z300/issues/7) |
 | App: Danish translation, used when the system language is Danish | `app/locale/da.po` | — |
+| App: "Photo details" per photo: **date taken** (year only, month and year, or full date) and **description**, saved in JPEG, PNG and TIFF files (EXIF/TIFF tags) and read back when such a file is opened. Details carry over to the next scan, so a batch from one album needs them typed once. | `app/photo_meta.py`, `app/ephoto_scan.py`, `app/export.py`, `app/locale/*.po` | — |
 | `install.sh` comments and messages in English; `README.md`: German summary removed, fork note added at the top | `install.sh`, `README.md` | — |
 
 **Why the AFE change matters:** with the built-in values, bright areas of photos (skin, white
