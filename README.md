@@ -1,5 +1,10 @@
 # Linux driver for the Plustek ePhoto Z300
 
+> **This is a fork** of [bosstschopp-star/plustek-ephoto-z300](https://github.com/bosstschopp-star/plustek-ephoto-z300)
+> with a few improvements (per-scanner brightness calibration, Ubuntu 24.04 fix, auto-straighten,
+> Danish translation). See [LOCAL_CHANGES.md](LOCAL_CHANGES.md) for what changed and how to install
+> this version; the rest of this README is upstream's.
+
 An unofficial, reverse-engineered Linux driver for the **Plustek ePhoto Z300**
 sheet-fed photo scanner (USB `07b3:143d`, internally "M21", Genesys Logic
 CGL126). Plustek does not provide a Linux driver, and VueScan does not support
