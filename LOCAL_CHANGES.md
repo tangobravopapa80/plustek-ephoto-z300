@@ -12,6 +12,7 @@ is upstream's.
 | App: Danish translation, used when the system language is Danish | `app/locale/da.po` | — |
 | App: "Photo details" per photo: **date taken** (year only, month and year, or full date) and **description**, saved in JPEG, PNG and TIFF files (EXIF/TIFF tags) and read back when such a file is opened. Details carry over to the next scan, so a batch from one album needs them typed once. | `app/photo_meta.py`, `app/ephoto_scan.py`, `app/export.py`, `app/locale/*.po` | — |
 | App: only one window. Starting the app again brings the open window to the front (a file it was given opens there). Two windows both polled the paper sensor in automatic mode and broke each other's scans with `Error during device I/O`. | `app/ephoto_scan.py` | — |
+| App: the status light turns **blue as soon as the app opens**, like the Windows software, instead of only at the first scan. If the scanner is still in its power-on state (yellow light), the app writes the GPIO register block of the backend's own init table once (same values, same order); it never touches a scanner that is already set up. | `app/paper.py` | — |
 | `install.sh` comments and messages in English; `README.md`: German summary removed, fork note added at the top | `install.sh`, `README.md` | — |
 
 **Why the AFE change matters:** with the built-in values, bright areas of photos (skin, white

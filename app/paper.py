@@ -15,6 +15,17 @@ from i18n import _
 VID, PID = 0x07B3, 0x143D
 REG_STATUS, DOCSENSOR = 0x101, 0x08
 
+# Status LED: yellow after power-on, blue once a driver has set the scanner up.  The Windows
+# driver does that as soon as its software opens; the backend only at the first scan.  So the
+# app writes the GPIO block of the backend's init table (same values, same order) when it finds
+# a scanner that is still in its power-on state.  Without 0x34..0x36 (zero after power-on) the
+# ready-LED bit in 0x32 does nothing.  Tested on one Z300, 2026-12-24.
+V_WREG = 0x83
+STATUS_POWER_ON = 0x48          # REG_STATUS before any driver has initialised the scanner
+GPIO_INIT = ((0x31, 0x00), (0x32, 0x02), (0x33, 0x0C), (0x34, 0x80),
+             (0x35, 0x0F), (0x36, 0x0C), (0x37, 0x00), (0x38, 0xC0))
+LIGHT_CHECK = 2.0               # seconds between looks for a (re)connected scanner
+
 
 class PaperWatcher:
     """Meldet über `on_paper()`, sobald ein Blatt `settle` Sekunden stabil eingelegt ist.
@@ -30,6 +41,8 @@ class PaperWatcher:
         self._paused = False
         self._wait_for_removal = False
         self._dev = None
+        self._seen = None            # (bus, address) of the scanner the LED was handled for
+        self._light_next = 0.0
         self._lock = threading.Lock()
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -67,12 +80,41 @@ class PaperWatcher:
                 pass
         self._dev = None
 
-    def _paper_present(self):
+    def _read_status(self):
         r = REG_STATUS
         b = bytes(self._dev.ctrl_transfer(0xC0, 0x04, 0x8E | (r & 0x100), ((r & 0xFF) << 8) | 0x22, 2, 500))
         if len(b) != 2 or b[1] != 0x55:
             raise IOError(f"unerwartete Antwort {b.hex()}")
-        return not (b[0] & DOCSENSOR)
+        return b[0]
+
+    def _paper_present(self):
+        return not (self._read_status() & DOCSENSOR)
+
+    def _light(self):
+        """Turn the LED blue once per connected scanner, if it is still in its power-on state.
+        Runs in the polling thread with the lock held, never during a scan."""
+        now = time.monotonic()
+        if now < self._light_next:
+            return
+        self._light_next = now + LIGHT_CHECK
+        import usb.core
+        dev = usb.core.find(idVendor=VID, idProduct=PID)
+        if dev is None:
+            self._seen = None
+            self._close()
+            return
+        where = (dev.bus, dev.address)
+        if where == self._seen:
+            return
+        try:
+            self._close()            # a handle from before a replug points at the old connection
+            self._dev = dev
+            if self._read_status() == STATUS_POWER_ON:
+                for reg, val in GPIO_INIT:
+                    self._dev.ctrl_transfer(0x40, 0x04, V_WREG, 0, bytes([reg, val]), 500)
+            self._seen = where
+        except Exception:  # noqa: BLE001  (busy, unplugged: try again later)
+            self._close()
 
     def _run(self):
         since = None
@@ -88,6 +130,8 @@ class PaperWatcher:
             time.sleep(self.interval)
             with self._lock:
                 armed, paused = self._armed, self._paused
+                if not paused:
+                    self._light()
                 if not armed or paused:
                     since = None
                     if not armed:
